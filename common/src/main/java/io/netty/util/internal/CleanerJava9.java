@@ -49,8 +49,10 @@ final class CleanerJava9 implements Cleaner {
                         MethodHandles.Lookup lookup = MethodHandles.lookup();
                         MethodHandle invokeCleaner = lookup.findVirtual(
                                 unsafeClass, "invokeCleaner", methodType(void.class, ByteBuffer.class));
-                        invokeCleaner = invokeCleaner.bindTo(PlatformDependent0.UNSAFE);
-                        invokeCleaner.invokeExact(buffer);
+                        // Pass the receiver at the call site instead of binding it: a handle bound to an
+                        // arbitrary object defeats ahead-of-time compilers that name invokers by structure.
+                        invokeCleaner = invokeCleaner.asType(methodType(void.class, Unsafe.class, ByteBuffer.class));
+                        invokeCleaner.invokeExact(PlatformDependent0.UNSAFE, buffer);
                         return invokeCleaner;
                     } catch (Throwable e) {
                         return e;
@@ -102,7 +104,7 @@ final class CleanerJava9 implements Cleaner {
         // See https://bugs.openjdk.java.net/browse/JDK-8191053.
         if (System.getSecurityManager() == null) {
             try {
-                INVOKE_CLEANER.invokeExact(buffer);
+                INVOKE_CLEANER.invokeExact(PlatformDependent0.UNSAFE, buffer);
             } catch (Throwable cause) {
                 PlatformDependent0.throwException(cause);
             }
@@ -116,7 +118,7 @@ final class CleanerJava9 implements Cleaner {
             @Override
             public Throwable run() {
                 try {
-                    INVOKE_CLEANER.invokeExact(buffer);
+                    INVOKE_CLEANER.invokeExact(PlatformDependent0.UNSAFE, buffer);
                 } catch (Throwable e) {
                     return e;
                 }

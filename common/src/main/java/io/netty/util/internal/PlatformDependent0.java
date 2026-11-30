@@ -49,6 +49,7 @@ final class PlatformDependent0 {
     private static final long LONG_ARRAY_INDEX_SCALE;
     private static final MethodHandle DIRECT_BUFFER_CONSTRUCTOR;
     private static final MethodHandle ALLOCATE_ARRAY_METHOD;
+    private static final Object INTERNAL_UNSAFE;
     private static final MethodHandle ALIGN_SLICE;
     private static final MethodHandle OFFSET_SLICE;
     private static final MethodHandle ABSOLUTE_PUT_BUFFER;
@@ -93,6 +94,7 @@ final class PlatformDependent0 {
         final ByteBuffer direct;
         Field addressField = null;
         MethodHandle allocateArrayMethod = null;
+        Object internalUnsafe = null;
         Throwable unsafeUnavailabilityCause;
         Unsafe unsafe;
         if ((unsafeUnavailabilityCause = EXPLICIT_NO_UNSAFE_CAUSE) != null) {
@@ -280,6 +282,7 @@ final class PlatformDependent0 {
             BITS_MAX_DIRECT_MEMORY = -1;
             DIRECT_BUFFER_CONSTRUCTOR = null;
             ALLOCATE_ARRAY_METHOD = null;
+            INTERNAL_UNSAFE = null;
         } else {
             MethodHandle directBufferConstructor;
             long address = -1;
@@ -450,11 +453,14 @@ final class PlatformDependent0 {
 
                     if (maybeException instanceof MethodHandle) {
                         try {
-                            MethodHandle m = (MethodHandle) maybeException;
-                            m = m.bindTo(finalInternalUnsafe);
-                            byte[] bytes = (byte[]) (Object) m.invokeExact(byte.class, 8);
+                            // Pass the receiver at the call site instead of binding it: a handle bound to an
+                            // arbitrary object defeats ahead-of-time compilers that name invokers by structure.
+                            MethodHandle m = ((MethodHandle) maybeException).asType(
+                                    methodType(Object.class, Object.class, Class.class, int.class));
+                            byte[] bytes = (byte[]) (Object) m.invokeExact(finalInternalUnsafe, byte.class, 8);
                             assert bytes.length == 8;
                             allocateArrayMethod = m;
+                            internalUnsafe = finalInternalUnsafe;
                         } catch (Throwable e) {
                             maybeException = e;
                         }
@@ -476,6 +482,7 @@ final class PlatformDependent0 {
                 logger.debug("jdk.internal.misc.Unsafe.allocateUninitializedArray(int): unavailable prior to Java9");
             }
             ALLOCATE_ARRAY_METHOD = allocateArrayMethod;
+            INTERNAL_UNSAFE = internalUnsafe;
         }
 
         if (javaVersion() > 9) {
@@ -792,7 +799,7 @@ final class PlatformDependent0 {
 
     static byte[] allocateUninitializedArray(int size) {
         try {
-            return (byte[]) (Object) ALLOCATE_ARRAY_METHOD.invokeExact(byte.class, size);
+            return (byte[]) (Object) ALLOCATE_ARRAY_METHOD.invokeExact(INTERNAL_UNSAFE, byte.class, size);
         } catch (Throwable e) {
             rethrowIfPossible(e);
             throw new LinkageError("Unsafe.allocateUninitializedArray not available", e);
