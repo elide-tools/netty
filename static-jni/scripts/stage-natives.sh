@@ -506,7 +506,7 @@ if [[ "$PREP" == 1 ]]; then
   esac
   ./mvnw ${PREP_PROFILE_ARGS[@]+"${PREP_PROFILE_ARGS[@]}"} clean install -DskipTests "${MVN_VERBOSITY[@]}" "${SKIP_FLAGS[@]}" \
     "${EXTRA_BUILD_PROPS[@]}" \
-    -pl '!all,!transport-native-epoll,!transport-native-kqueue,!transport-native-io_uring,!codec-native-quic,!codec-http3,!resolver-dns-native-macos,!testsuite,!testsuite-autobahn,!testsuite-http2,!testsuite-jpms,!testsuite-karaf,!testsuite-native,!testsuite-native-image,!testsuite-native-image-client,!testsuite-native-image-client-runtime-init,!testsuite-osgi,!testsuite-shading'
+    -pl '!all,!transport-native-epoll,!transport-native-kqueue,!transport-native-io_uring,!codec-native-quic,!codec-http3,!resolver-dns-native-macos,!microbench,!testsuite-autobahn,!testsuite-http2,!testsuite-jpms,!testsuite-karaf,!testsuite-native,!testsuite-native-image,!testsuite-native-image-client,!testsuite-native-image-client-runtime-init,!testsuite-osgi,!testsuite-shading'
 fi
 
 DEPLOY_REPO="local::default::file://$STAGE"
